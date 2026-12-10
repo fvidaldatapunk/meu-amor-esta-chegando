@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meu amor está chegando</title>
+<meta name="description" content="Acompanhe o voo de quem você ama em tempo real, com mapa, contagem regressiva, link para compartilhar e cartão de embarque em PDF.">
+<meta name="theme-color" content="#14051f">
+<meta property="og:title" content="Meu amor está chegando">
+<meta property="og:description" content="Acompanhe o voo de quem você ama, como se estivesse na torre de controle.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💗%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;1,9..144,400;1,9..144,700&family=Manrope:wght@400;500;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{
+  --ink:#14051f; --plum:#2a0b46; --violet:#8b3dff; --magenta:#ff3d9a; --rose:#ff7ab8; --blush:#ffd1e6;
+  --line:rgba(255,255,255,.16); --muted:rgba(255,226,240,.7);
+}
+html{color-scheme:dark;-webkit-text-size-adjust:100%}
+body{min-height:100vh;font-family:'Manrope',system-ui,sans-serif;color:#fff0f7;background:var(--ink);overflow-x:hidden;line-height:1.5}
+button,input,textarea,select{font:inherit}
+[hidden]{display:none!important}
+
+/* ---------- céu ---------- */
+.sky{position:fixed;inset:0;z-index:-3;overflow:hidden;background:linear-gradient(160deg,#1c0733,#14051f 55%,#260a40)}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.75;animation:drift 20s ease-in-out infinite alternate}
+.b1{width:55vmax;height:55vmax;left:-15vmax;top:-18vmax;background:#8b3dff}
+.b2{width:48vmax;height:48vmax;right:-14vmax;top:-6vmax;background:#ff3d9a;animation-duration:26s;animation-delay:-6s;opacity:.55}
+.b3{width:60vmax;height:40vmax;left:20vw;bottom:-22vmax;background:#d6338f;animation-duration:30s;animation-delay:-12s;opacity:.5}
+@keyframes drift{to{transform:translate3d(6vmax,4vmax,0) scale(1.15)}}
+#hearts{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+
+/* ---------- topo ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px clamp(16px,4vw,40px);min-height:70px}
+.brand{display:flex;align-items:center;gap:10px;font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:700;font-size:1.2rem;color:inherit;text-decoration:none}
+.beat{width:24px;height:24px;fill:#ff5fa8;filter:drop-shadow(0 0 8px var(--magenta));animation:beat 1.5s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}14%{transform:scale(1.28)}28%{transform:scale(1)}42%{transform:scale(1.18)}}
+.top small{color:var(--muted);font-size:.85rem}
+
+/* ---------- botões ---------- */
+.btn{appearance:none;border:0;cursor:pointer;font-weight:800;border-radius:999px;padding:14px 26px;color:#fff;
+  background:linear-gradient(100deg,#ff3d9a,#8b3dff);position:relative;overflow:hidden;
+  box-shadow:0 12px 32px -10px rgba(255,61,154,.85),inset 0 1px 0 rgba(255,255,255,.35);
+  transition:transform .2s ease,box-shadow .2s ease}
+.btn:hover{transform:translateY(-2px) scale(1.02)}
+.btn:active{transform:scale(.98)}
+.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);transform:translateX(-120%);animation:sweep 4.5s ease-in-out infinite}
+@keyframes sweep{0%{transform:translateX(-120%)}40%,100%{transform:translateX(120%)}}
+.btn.ghost{background:rgba(255,255,255,.08);border:1px solid var(--line);box-shadow:none}
+.btn.ghost::after{display:none}
+.btn.sm{padding:11px 14px;font-size:.88rem;font-weight:700;text-align:center}
+.btn.wa{background:linear-gradient(100deg,#25d366,#128c7e);box-shadow:0 12px 30px -12px rgba(37,211,102,.8),inset 0 1px 0 rgba(255,255,255,.3)}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+/* ---------- início ---------- */
+.hero{text-align:center;max-width:980px;margin:0 auto;padding:clamp(10px,3vh,36px) 20px 0}
+.title{font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:700;font-size:clamp(3.1rem,11vw,8rem);line-height:.92;letter-spacing:-.035em;
+  background:linear-gradient(100deg,#fff 0%,#ffc9e3 28%,#ff5fa8 52%,#b983ff 78%,#fff 100%);background-size:220% auto;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 28px rgba(255,61,154,.45));animation:shine 9s linear infinite,rise 1.1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes shine{to{background-position:-220% center}}
+@keyframes rise{from{opacity:0;transform:translateY(24px);filter:blur(14px)}}
+.lead{max-width:52ch;margin:22px auto 0;color:var(--muted);font-size:clamp(1rem,2.4vw,1.2rem)}
+.arc{display:block;width:min(760px,100%);margin:6px auto 0;overflow:visible}
+.arc .hh{filter:drop-shadow(0 0 8px #ff3d9a)}
+
+.card{max-width:900px;margin:8px auto 40px;padding:clamp(20px,4vw,38px);border-radius:30px;background:rgba(255,255,255,.065);
+  border:1px solid var(--line);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  box-shadow:0 30px 80px -30px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12)}
+.card h2{font-family:Fraunces,Georgia,serif;font-style:italic;font-size:1.7rem;margin-bottom:4px}
+.card>p{color:var(--muted);margin-bottom:22px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
+.full{grid-column:1/-1}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+label{display:block;font-weight:700;font-size:.9rem;color:var(--blush);margin-bottom:6px}
+label small{font-weight:500;color:var(--muted)}
+input,textarea{width:100%;padding:13px 15px;border-radius:15px;color:#fff;background:rgba(14,3,26,.55);border:1px solid var(--line);transition:border-color .2s,box-shadow .2s;color-scheme:dark}
+input::placeholder,textarea::placeholder{color:rgba(255,220,238,.4)}
+input:focus,textarea:focus{outline:0;border-color:var(--magenta);box-shadow:0 0 0 4px rgba(255,61,154,.25),0 0 24px rgba(255,61,154,.25)}
+input::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.7}
+textarea{resize:vertical;min-height:70px}
+details{border:1px dashed var(--line);border-radius:16px;padding:12px 15px}
+summary{cursor:pointer;font-weight:700;color:var(--blush)}
+details p{color:var(--muted);font-size:.88rem;margin:8px 0 10px}
+.err{color:#ffb3b3;font-weight:700;min-height:1.4em}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.foot{max-width:900px;margin:0 auto;padding:0 20px 40px;text-align:center;color:var(--muted);font-size:.85rem}
+
+/* ---------- torre de controle ---------- */
+.trk{display:grid;grid-template-columns:minmax(350px,480px) 1fr;gap:18px;padding:0 clamp(12px,2.5vw,28px) 24px;height:calc(100vh - 70px);min-height:660px}
+.panel{overflow-y:auto;padding:24px;border-radius:30px;background:rgba(255,255,255,.065);border:1px solid var(--line);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.panel::-webkit-scrollbar{width:8px}.panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:8px}
+.mapwrap{position:relative;border-radius:30px;overflow:hidden;border:1px solid var(--line);min-height:420px;box-shadow:0 30px 80px -30px rgba(0,0,0,.7)}
+#map{position:absolute;inset:0;background:#1a0830}
+.leaflet-tile-pane{filter:sepia(.65) hue-rotate(236deg) saturate(2.3) brightness(1.18) contrast(1.05)}
+.leaflet-container{font-family:'Manrope',sans-serif}
+.leaflet-control-attribution{background:rgba(20,5,31,.7)!important;color:#ffd1e6!important}
+.leaflet-control-attribution a{color:#ff9fcb!important}
+.leaflet-bar a{background:rgba(20,5,31,.85);color:#fff;border-color:rgba(255,255,255,.18)}
+@media(max-width:980px){.trk{grid-template-columns:1fr;height:auto}.panel{overflow:visible}.mapwrap{height:64vh}}
+
+.who{font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:700;font-size:clamp(1.9rem,4.4vw,2.6rem);line-height:1.05;letter-spacing:-.02em}
+.statusrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0 16px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:rgba(255,61,154,.18);border:1px solid rgba(255,122,184,.5);font-weight:800;font-size:.88rem}
+.dot{width:9px;height:9px;border-radius:50%;background:#ff5fa8;box-shadow:0 0 0 0 rgba(255,95,168,.8);animation:ping 1.6s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 10px rgba(255,95,168,0)}100%{box-shadow:0 0 0 0 rgba(255,95,168,0)}}
+.src{font-size:.8rem;color:var(--muted)}
+.src.live{color:#7dffc0;font-weight:700}
+
+.board{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:16px 14px;border-radius:20px;background:#0c0214;border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 0 40px rgba(139,61,255,.18)}
+.ap{text-align:center;min-width:0}
+.flaps{display:flex;justify-content:center}
+.fl{display:inline-grid;place-items:center;width:.92em;height:1.3em;margin:0 2px;border-radius:7px;font:700 2.3rem 'Space Mono',monospace;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(#2e1049 50%,#220b38 50%);text-shadow:0 0 12px rgba(255,95,168,.7)}
+.fl::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#0c0214}
+.city{font-weight:800;font-size:.9rem;margin-top:8px}
+.tm{font-size:.76rem;color:var(--muted)}
+.mid{flex:1;min-width:50px;max-width:140px;height:40px;fill:#fff}
+
+.count{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0 8px}
+.u{border-radius:18px;padding:12px 4px 10px;text-align:center;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,61,154,.28),rgba(139,61,255,.28))}
+.u b{display:block;font-family:Fraunces,Georgia,serif;font-size:clamp(1.9rem,6vw,2.7rem);line-height:1;font-variant-numeric:tabular-nums}
+.u b.tick{animation:tick .35s ease}
+@keyframes tick{from{transform:translateY(-6px);opacity:.3}}
+.u span{font-size:.75rem;color:var(--blush);font-weight:700}
+.sub{color:var(--blush);font-weight:600;margin-bottom:16px}
+
+.bar{position:relative;height:10px;border-radius:99px;background:rgba(255,255,255,.12);margin:18px 12px 24px 0}
+.fill{position:relative;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#8b3dff,#ff3d9a);box-shadow:0 0 18px rgba(255,61,154,.7);transition:width 1s linear}
+.bp{position:absolute;right:-13px;top:50%;width:26px;height:26px;transform:translateY(-50%) rotate(90deg);fill:#fff;filter:drop-shadow(0 0 7px #ff3d9a)}
+
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st{padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.st span{display:block;font-size:.76rem;color:var(--muted);font-weight:600}
+.st b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+
+.tl{list-style:none;padding:0;margin:20px 0;display:grid;grid-template-columns:repeat(6,1fr);gap:0;position:relative}
+.tl li{position:relative;text-align:center;font-size:.66rem;font-weight:700;color:var(--muted);padding-top:22px;overflow-wrap:anywhere}
+.tl li::before{content:"";position:absolute;top:4px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#3a1c58;border:2px solid rgba(255,255,255,.25);z-index:1}
+.tl li::after{content:"";position:absolute;top:9px;left:-50%;width:100%;height:2px;background:rgba(255,255,255,.18)}
+.tl li:first-child::after{display:none}
+.tl li.done{color:#fff}.tl li.done::before{background:#ff3d9a;border-color:#ffd1e6;box-shadow:0 0 10px #ff3d9a}
+.tl li.done::after{background:linear-gradient(90deg,#8b3dff,#ff3d9a)}
+.tl li.cur::before{animation:ping 1.6s infinite}
+
+.log{height:128px;overflow-y:auto;padding:12px 14px;border-radius:16px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);font:400 .74rem/1.55 'Space Mono',monospace}
+.log div{margin-bottom:6px}
+.log time{color:var(--rose);margin-right:8px}
+.lovemsg{margin:18px 0 0;padding:16px 18px;border-radius:18px;background:linear-gradient(160deg,rgba(255,61,154,.2),rgba(139,61,255,.2));border:1px solid var(--line);font-family:Fraunces,Georgia,serif;font-style:italic;font-size:1.15rem;line-height:1.4}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.actions .wide{grid-column:1/-1}
+
+/* mapa */
+.hp{position:relative;width:44px;height:44px;display:grid;place-items:center}
+.hp svg{width:40px;height:40px;fill:#ff3d9a;stroke:#fff;stroke-width:1;filter:drop-shadow(0 0 10px #ff3d9a)}
+.hp b{position:absolute;top:44px;left:50%;transform:translateX(-50%);padding:2px 8px;border-radius:99px;background:rgba(20,5,31,.9);border:1px solid var(--rose);color:#fff;font:700 .7rem 'Space Mono',monospace;white-space:nowrap}
+.pl{position:relative;width:46px;height:46px;display:grid;place-items:center}
+.pl svg{width:34px;height:34px;fill:#fff;filter:drop-shadow(0 0 8px #ff3d9a) drop-shadow(0 0 2px #ff3d9a);position:relative;transition:transform .8s linear}
+.ring{position:absolute;inset:0;border-radius:50%;border:2px solid #ff5fa8;animation:ripple 2.4s ease-out infinite}
+.ring.r2{animation-delay:1.2s}
+@keyframes ripple{from{transform:scale(.4);opacity:.9}to{transform:scale(2.4);opacity:0}}
+.pinwrap{background:none;border:0}
+.mc{position:absolute;top:12px;right:12px;z-index:700;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.mc button{cursor:pointer;border:1px solid var(--line);color:#fff;font-weight:700;font-size:.82rem;padding:8px 14px;border-radius:99px;background:rgba(20,5,31,.82);backdrop-filter:blur(8px)}
+.mc button[aria-pressed="true"]{background:linear-gradient(100deg,#ff3d9a,#8b3dff);border-color:transparent}
+.radar{position:absolute;left:14px;bottom:30px;width:92px;height:92px;border-radius:50%;z-index:700;pointer-events:none;border:1px solid rgba(255,122,184,.6);
+  background:repeating-radial-gradient(circle,transparent 0 13px,rgba(255,122,184,.25) 14px 15px),rgba(20,5,31,.72);overflow:hidden}
+.radar::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(255,61,154,.75),transparent 38%);animation:spin 3.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+#toast{position:fixed;left:50%;bottom:26px;z-index:2000;max-width:min(92vw,520px);transform:translate(-50%,30px);opacity:0;pointer-events:none;padding:13px 20px;border-radius:16px;background:rgba(20,5,31,.95);border:1px solid var(--rose);font-weight:700;text-align:center;transition:.35s}
+#toast.on{transform:translate(-50%,0);opacity:1}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+<canvas id="hearts" aria-hidden="true"></canvas>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#8b3dff"/><stop offset="1" stop-color="#ff3d9a"/></linearGradient>
+  </defs>
+</svg>
+
+<header class="top">
+  <a class="brand" href="./" id="brand">
+    <svg class="beat" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.8 8.2 3 4.5 6.6 4.5c2 0 3.5 1 5.4 3 1.9-2 3.4-3 5.4-3 3.6 0 5.8 3.7 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg>
+    Meu amor está chegando
+  </a>
+  <small id="topHint">Toque na tela e solte uns corações</small>
+</header>
+
+<!-- ============ COMEÇO: cadastro do voo ============ -->
+<main id="setup">
+  <section class="hero">
+    <h1 class="title">Meu amor<br>está chegando</h1>
+    <p class="lead">Coloque o voo de quem você ama e acompanhe cada quilômetro até o abraço, como se estivesse na torre de controle.</p>
+    <svg class="arc" viewBox="0 0 800 180" aria-hidden="true">
+      <defs><linearGradient id="ga" x1="0" x2="1"><stop offset="0" stop-color="#8b3dff"/><stop offset="1" stop-color="#ff3d9a"/></linearGradient></defs>
+      <path d="M40 150 C 240 -30, 560 -30, 760 150" fill="none" stroke="url(#ga)" stroke-width="3" stroke-dasharray="4 10" stroke-linecap="round">
+        <animate attributeName="stroke-dashoffset" from="28" to="0" dur="1.6s" repeatCount="indefinite"/>
+      </path>
+      <path class="hh" fill="#ff5fa8" transform="translate(40 150) scale(2) translate(-12 -12)" d="M12 21s-7.5-4.6-9.6-9.2C.8 8.2 3 4.5 6.6 4.5c2 0 3.5 1 5.4 3 1.9-2 3.4-3 5.4-3 3.6 0 5.8 3.7 4.2 7.3C19.5 16.4 12 21 12 21z"/>
+      <path class="hh" fill="#ff5fa8" transform="translate(760 150) scale(2.6) translate(-12 -12)" d="M12 21s-7.5-4.6-9.6-9.2C.8 8.2 3 4.5 6.6 4.5c2 0 3.5 1 5.4 3 1.9-2 3.4-3 5.4-3 3.6 0 5.8 3.7 4.2 7.3C19.5 16.4 12 21 12 21z"/>
+      <g>
+        <animateMotion dur="10s" repeatCount="indefinite" rotate="auto" path="M40 150 C 240 -30, 560 -30, 760 150"/>
+        <g transform="rotate(90) scale(1.9) translate(-12 -12)"><path fill="#fff" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></g>
+      </g>
+    </svg>
+  </section>
+
+  <form class="card" id="form" autocomplete="off" novalidate>
+    <h2>Quem está vindo?</h2>
+    <p>Preencha com calma. Os horários são os do relógio de cada aeroporto, igual ao que aparece na passagem.</p>
+    <div class="grid">
+      <div><label for="fName">Nome do seu amor</label><input id="fName" maxlength="40" placeholder="Ex.: Maria" required></div>
+      <div><label for="fYou">Seu nome <small>(opcional)</small></label><input id="fYou" maxlength="40" placeholder="Ex.: Felipe"></div>
+      <div class="full"><label for="fFlight">Número do voo</label><input id="fFlight" maxlength="10" placeholder="Ex.: IB6840" required></div>
+      <div><label for="fFrom">Aeroporto de saída</label><input id="fFrom" list="airports" placeholder="Digite o código ou a cidade" required></div>
+      <div><label for="fTo">Aeroporto de chegada</label><input id="fTo" list="airports" placeholder="Digite o código ou a cidade" required></div>
+      <div><label for="fDep">Decolagem <small>(hora local de saída)</small></label><input id="fDep" type="datetime-local" required></div>
+      <div><label for="fArr">Pouso <small>(hora local de chegada)</small></label><input id="fArr" type="datetime-local" required></div>
+      <div class="full"><label for="fMsg">Recado para aparecer no painel <small>(opcional)</small></label><textarea id="fMsg" maxlength="160" placeholder="Ex.: Já pode vir correndo, o abraço está pronto."></textarea></div>
+      <details class="full">
+        <summary>Posição real do avião (opcional)</summary>
+        <p>Se você souber o código ICAO24 do avião (6 letras e números, como 3444a1), o mapa passa a usar a posição real enviada pelo avião. Sem ele, o mapa estima a posição pela rota e pelos horários do voo.</p>
+        <label for="fIcao">Código ICAO24 do avião</label><input id="fIcao" maxlength="6" placeholder="Ex.: 3444a1">
+      </details>
+      <div class="full err" id="err" role="alert"></div>
+      <div class="full row">
+        <button class="btn" type="submit">Começar a contagem</button>
+        <button class="btn ghost" type="button" id="btnDemo">Ver um exemplo</button>
+      </div>
+    </div>
+    <datalist id="airports"></datalist>
+  </form>
+  <p class="foot">Nenhum dado seu fica guardado em servidor: tudo viaja dentro do link que você compartilha.</p>
+</main>
+
+<!-- ============ TORRE DE CONTROLE ============ -->
+<main id="tracker" hidden>
+  <div class="trk">
+    <aside class="panel" aria-label="Painel do voo">
+      <h2 class="who" id="tTitle"></h2>
+      <div class="statusrow"><span class="chip"><i class="dot"></i><span id="stText">Carregando</span></span><span class="src" id="srcTag"></span></div>
+
+      <div class="board">
+        <div class="ap"><div class="flaps" id="oCode" aria-label="Origem"></div><div class="city" id="oCity"></div><div class="tm" id="oTime"></div></div>
+        <svg class="mid" viewBox="0 0 120 40" aria-hidden="true">
+          <path d="M4 30 Q60 -8 116 30" fill="none" stroke="url(#gl)" stroke-width="2.4" stroke-dasharray="3 5" stroke-linecap="round"><animate attributeName="stroke-dashoffset" from="16" to="0" dur="1.2s" repeatCount="indefinite"/></path>
+          <g transform="translate(60 11) rotate(90) scale(.8) translate(-12 -12)"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></g>
+        </svg>
+        <div class="ap"><div class="flaps" id="dCode" aria-label="Destino"></div><div class="city" id="dCity"></div><div class="tm" id="dTime"></div></div>
+      </div>
+
+      <div class="count" role="timer">
+        <div class="u"><b id="cD">00</b><span>dias</span></div>
+        <div class="u"><b id="cH">00</b><span>horas</span></div>
+        <div class="u"><b id="cM">00</b><span>minutos</span></div>
+        <div class="u"><b id="cS">00</b><span>segundos</span></div>
+      </div>
+      <p class="sub" id="cSub"></p>
+
+      <div class="bar" aria-hidden="true"><div class="fill" id="barF"><svg class="bp" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg></div></div>
+
+      <div class="stats">
+        <div class="st"><span>Já voou</span><b id="sDone">-</b></div>
+        <div class="st"><span>Falta voar</span><b id="sLeft">-</b></div>
+        <div class="st"><span>Altitude</span><b id="sAlt">-</b></div>
+        <div class="st"><span>Velocidade</span><b id="sSpd">-</b></div>
+        <div class="st"><span>Direção</span><b id="sHd">-</b></div>
+        <div class="st"><span>Tempo de voo</span><b id="sDur">-</b></div>
+      </div>
+
+      <ol class="tl" id="tl"></ol>
+      <div class="log" id="log" aria-live="polite" aria-label="Rádio da torre"></div>
+      <blockquote class="lovemsg" id="lMsg" hidden></blockquote>
+
+      <div class="actions">
+        <button class="btn wa wide" id="btnWa" type="button">Enviar no WhatsApp</button>
+        <button class="btn ghost sm" id="btnCopy" type="button">Copiar link</button>
+        <button class="btn ghost sm" id="btnShare" type="button">Compartilhar</button>
+        <button class="btn sm" id="btnPdf" type="button">Baixar cartão em PDF</button>
+        <button class="btn ghost sm" id="btnPdfShare" type="button" hidden>Enviar o PDF</button>
+        <button class="btn ghost sm" id="btnLoc" type="button">Marcar onde te espero</button>
+        <button class="btn ghost sm" id="btnFr" type="button">Abrir no Flightradar24</button>
+        <button class="btn ghost sm" id="btnNew" type="button">Editar ou novo voo</button>
+      </div>
+    </aside>
+
+    <div class="mapwrap">
+      <div id="map" role="application" aria-label="Mapa do voo"></div>
+      <div class="mc"><button type="button" id="btnFollow" aria-pressed="false">Seguir o avião</button><button type="button" id="btnFit">Ver a rota toda</button></div>
+      <div class="radar" aria-hidden="true"></div>
+    </div>
+  </div>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:20px;text-align:center">Este site precisa de JavaScript para funcionar.</p></noscript>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R=Math.PI/180;
+const PLANE='M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z';
+const HEART='M12 21s-7.5-4.6-9.6-9.2C.8 8.2 3 4.5 6.6 4.5c2 0 3.5 1 5.4 3 1.9-2 3.4-3 5.4-3 3.6 0 5.8 3.7 4.2 7.3C19.5 16.4 12 21 12 21z';
+
+/* =====================================================
+   AEROPORTOS  (código|cidade|aeroporto|lat|lon|fuso)
+   Para incluir outro, basta acrescentar uma linha.
+   ===================================================== */
+const TZ={SP:'America/Sao_Paulo',AM:'America/Manaus',CB:'America/Cuiaba',MD:'Europe/Madrid',CA:'Atlantic/Canary',LS:'Europe/Lisbon',LN:'Europe/London',DB:'Europe/Dublin',PA:'Europe/Paris',AT:'Europe/Athens',IS:'Europe/Istanbul',NY:'America/New_York',CH:'America/Chicago',LA:'America/Los_Angeles',MX:'America/Mexico_City',CN:'America/Cancun',BG:'America/Bogota',LM:'America/Lima',ST:'America/Santiago',BA:'America/Argentina/Buenos_Aires',MV:'America/Montevideo',AS:'America/Asuncion',PM:'America/Panama',DX:'Asia/Dubai',QA:'Asia/Qatar',JB:'Africa/Johannesburg',CS:'Africa/Casablanca',LG:'Africa/Luanda',MT:'Africa/Maputo',TK:'Asia/Tokyo',SE:'Asia/Seoul',SG:'Asia/Singapore',HK:'Asia/Hong_Kong'};
+const RAW=`
+GRU|São Paulo|Guarulhos|-23.4356|-46.4731|SP
+CGH|São Paulo|Congonhas|-23.6261|-46.6564|SP
+VCP|Campinas|Viracopos|-23.0074|-47.1345|SP
+GIG|Rio de Janeiro|Galeão|-22.8100|-43.2506|SP
+SDU|Rio de Janeiro|Santos Dumont|-22.9105|-43.1631|SP
+BSB|Brasília|Juscelino Kubitschek|-15.8711|-47.9186|SP
+CNF|Belo Horizonte|Confins|-19.6244|-43.9719|SP
+POA|Porto Alegre|Salgado Filho|-29.9944|-51.1714|SP
+CWB|Curitiba|Afonso Pena|-25.5285|-49.1758|SP
+FLN|Florianópolis|Hercílio Luz|-27.6703|-48.5525|SP
+NVT|Navegantes|Ministro Victor Konder|-26.8800|-48.6514|SP
+IGU|Foz do Iguaçu|Cataratas|-25.5963|-54.4872|SP
+SSA|Salvador|Luís Eduardo Magalhães|-12.9111|-38.3225|SP
+REC|Recife|Guararapes|-8.1264|-34.9233|SP
+FOR|Fortaleza|Pinto Martins|-3.7763|-38.5326|SP
+NAT|Natal|Greater Natal|-5.7681|-35.3761|SP
+MCZ|Maceió|Zumbi dos Palmares|-9.5108|-35.7917|SP
+JPA|João Pessoa|Castro Pinto|-7.1458|-34.9486|SP
+BEL|Belém|Val-de-Cans|-1.3792|-48.4763|SP
+SLZ|São Luís|Marechal Cunha Machado|-2.5854|-44.2342|SP
+VIX|Vitória|Eurico de Aguiar Salles|-20.2581|-40.2864|SP
+GYN|Goiânia|Santa Genoveva|-16.6320|-49.2207|SP
+MAO|Manaus|Eduardo Gomes|-3.0386|-60.0497|AM
+CGB|Cuiabá|Marechal Rondon|-15.6529|-56.1167|CB
+CGR|Campo Grande|Campo Grande|-20.4687|-54.6725|CB
+MAD|Madri|Barajas|40.4936|-3.5668|MD
+BCN|Barcelona|El Prat|41.2974|2.0833|MD
+VLC|Valência|Manises|39.4893|-0.4816|MD
+ALC|Alicante|Elche|38.2822|-0.5582|MD
+AGP|Málaga|Costa del Sol|36.6749|-4.4991|MD
+SVQ|Sevilha|San Pablo|37.4180|-5.8931|MD
+PMI|Palma de Maiorca|Son Sant Joan|39.5517|2.7388|MD
+BIO|Bilbau|Bilbao|43.3011|-2.9106|MD
+IBZ|Ibiza|Ibiza|38.8729|1.3731|MD
+SCQ|Santiago de Compostela|Rosalía de Castro|42.8963|-8.4151|MD
+GRX|Granada|Federico García Lorca|37.1887|-3.7774|MD
+MJV|Múrcia|Região de Múrcia|37.7750|-0.8123|MD
+ABC|Albacete|Los Llanos|38.9485|-1.8635|MD
+LEI|Almería|Almería|36.8439|-2.3701|MD
+ZAZ|Saragoça|Zaragoza|41.6662|-1.0416|MD
+VGO|Vigo|Peinador|42.2318|-8.6268|MD
+TFN|Tenerife Norte|Los Rodeos|28.4827|-16.3415|CA
+TFS|Tenerife Sul|Reina Sofía|28.0445|-16.5725|CA
+LPA|Gran Canaria|Gran Canaria|27.9319|-15.3866|CA
+LIS|Lisboa|Humberto Delgado|38.7742|-9.1342|LS
+OPO|Porto|Francisco Sá Carneiro|41.2481|-8.6814|LS
+FAO|Faro|Faro|37.0144|-7.9659|LS
+LHR|Londres|Heathrow|51.4700|-0.4543|LN
+LGW|Londres|Gatwick|51.1537|-0.1821|LN
+DUB|Dublin|Dublin|53.4264|-6.2499|DB
+CDG|Paris|Charles de Gaulle|49.0097|2.5479|PA
+ORY|Paris|Orly|48.7233|2.3794|PA
+AMS|Amsterdã|Schiphol|52.3105|4.7683|PA
+BRU|Bruxelas|Zaventem|50.9010|4.4844|PA
+FRA|Frankfurt|Frankfurt|50.0379|8.5622|PA
+MUC|Munique|Munique|48.3538|11.7861|PA
+BER|Berlim|Brandemburgo|52.3667|13.5033|PA
+ZRH|Zurique|Zurique|47.4647|8.5492|PA
+FCO|Roma|Fiumicino|41.8003|12.2389|PA
+MXP|Milão|Malpensa|45.6306|8.7281|PA
+VCE|Veneza|Marco Polo|45.5053|12.3519|PA
+VIE|Viena|Schwechat|48.1103|16.5697|PA
+CPH|Copenhague|Kastrup|55.6181|12.6561|PA
+ATH|Atenas|Venizelos|37.9364|23.9445|AT
+IST|Istambul|Istambul|41.2753|28.7519|IS
+JFK|Nova York|JFK|40.6413|-73.7781|NY
+EWR|Newark|Liberty|40.6895|-74.1745|NY
+MIA|Miami|Miami|25.7959|-80.2870|NY
+ATL|Atlanta|Hartsfield-Jackson|33.6407|-84.4277|NY
+YYZ|Toronto|Pearson|43.6777|-79.6248|NY
+ORD|Chicago|O'Hare|41.9742|-87.9073|CH
+LAX|Los Angeles|LAX|33.9416|-118.4085|LA
+MEX|Cidade do México|Benito Juárez|19.4361|-99.0719|MX
+CUN|Cancún|Cancún|21.0365|-86.8771|CN
+BOG|Bogotá|El Dorado|4.7016|-74.1469|BG
+LIM|Lima|Jorge Chávez|-12.0219|-77.1143|LM
+SCL|Santiago|Arturo Merino Benítez|-33.3930|-70.7858|ST
+EZE|Buenos Aires|Ezeiza|-34.8222|-58.5358|BA
+AEP|Buenos Aires|Aeroparque|-34.5592|-58.4156|BA
+MVD|Montevidéu|Carrasco|-34.8384|-56.0308|MV
+ASU|Assunção|Silvio Pettirossi|-25.2400|-57.5200|AS
+PTY|Cidade do Panamá|Tocumen|9.0714|-79.3835|PM
+DXB|Dubai|Dubai|25.2532|55.3657|DX
+DOH|Doha|Hamad|25.2731|51.6081|QA
+JNB|Joanesburgo|O.R. Tambo|-26.1392|28.2460|JB
+CMN|Casablanca|Mohammed V|33.3675|-7.5898|CS
+LAD|Luanda|Quatro de Fevereiro|-8.8584|13.2312|LG
+MPM|Maputo|Maputo|-25.9208|32.5726|MT
+NRT|Tóquio|Narita|35.7720|140.3929|TK
+ICN|Seul|Incheon|37.4602|126.4407|SE
+SIN|Singapura|Changi|1.3644|103.9915|SG
+HKG|Hong Kong|Hong Kong|22.3080|113.9185|HK`;
+const AP={};
+RAW.trim().split('\n').forEach(l=>{const [code,city,name,lat,lon,tz]=l.split('|');AP[code]={code,city,name,lat:+lat,lon:+lon,tz:TZ[tz]};});
+const apLabel=a=>`${a.code} - ${a.city} (${a.name})`;
+$('airports').innerHTML=Object.values(AP).map(a=>`<option value="${apLabel(a).replace(/"/g,'&quot;')}"></option>`).join('');
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
+function findAirport(t){
+  const n=norm(t||'');if(!n)return null;
+  const m=n.match(/^[A-Z]{3}\b/);if(m&&AP[m[0]])return AP[m[0]];
+  return Object.values(AP).find(a=>norm(a.city)===n)||Object.values(AP).find(a=>norm(a.city+' '+a.name).includes(n))||null;
+}
+
+/* =====================================================
+   TEMPO E FUSOS
+   ===================================================== */
+function tzOffset(ts,tz){
+  const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const p={};f.formatToParts(new Date(ts)).forEach(x=>p[x.type]=x.value);
+  return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second)-Math.floor(ts/1000)*1000;
+}
+function localToUtc(str,tz){
+  const [d,t]=str.split('T');const [y,m,da]=d.split('-').map(Number);const [h,mi]=t.split(':').map(Number);
+  const guess=Date.UTC(y,m-1,da,h,mi);let off=tzOffset(guess,tz);const ts=guess-off;off=tzOffset(ts,tz);return guess-off;
+}
+function utcToLocal(ts,tz){
+  const f=new Intl.DateTimeFormat('en-CA',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const p={};f.formatToParts(new Date(ts)).forEach(x=>p[x.type]=x.value);
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+const clean=s=>s.replace(/\./g,'').replace(/[^\x20-\xFF]/g,' ');
+const fmtDT=(ts,tz)=>clean(new Intl.DateTimeFormat('pt-BR',{timeZone:tz,weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}).format(ts));
+const fmtT=(ts,tz)=>clean(new Intl.DateTimeFormat('pt-BR',{timeZone:tz,hour:'2-digit',minute:'2-digit'}).format(ts));
+function human(ms){
+  ms=Math.max(0,ms);const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;
+  return (d?d+'d ':'')+(h||d?h+'h ':'')+mi+'min';
+}
+
+/* =====================================================
+   GEOMETRIA
+   ===================================================== */
+function gcPoint(a,b,f){
+  const p1=a.lat*R,l1=a.lon*R,p2=b.lat*R,l2=b.lon*R;
+  const d=2*Math.asin(Math.sqrt(Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin((l2-l1)/2)**2));
+  if(!d)return{lat:a.lat,lon:a.lon};
+  const k1=Math.sin((1-f)*d)/Math.sin(d),k2=Math.sin(f*d)/Math.sin(d);
+  const x=k1*Math.cos(p1)*Math.cos(l1)+k2*Math.cos(p2)*Math.cos(l2);
+  const y=k1*Math.cos(p1)*Math.sin(l1)+k2*Math.cos(p2)*Math.sin(l2);
+  const z=k1*Math.sin(p1)+k2*Math.sin(p2);
+  return{lat:Math.atan2(z,Math.hypot(x,y))/R,lon:Math.atan2(y,x)/R};
+}
+function dist(a,b){
+  const p1=a.lat*R,p2=b.lat*R,dl=(b.lon-a.lon)*R;
+  return 2*6371*Math.asin(Math.sqrt(Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2));
+}
+function bearing(a,b){
+  const p1=a.lat*R,p2=b.lat*R,dl=(b.lon-a.lon)*R;
+  const y=Math.sin(dl)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
+  return (Math.atan2(y,x)/R+360)%360;
+}
+const smooth=k=>k*k*(3-2*k);
+const km=n=>Math.round(n).toLocaleString('pt-BR')+' km';
+
+/* =====================================================
+   CORAÇÕES NO FUNDO
+   ===================================================== */
+const cv=$('hearts'),cx=cv.getContext('2d');
+let W=0,HH=0,DPR=1,hs=[];const mouse={x:-1,y:-1};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pal=[[335,100,64],[320,95,66],[285,90,68],[265,90,70],[345,100,76]];
+function heartPath(c,s){c.beginPath();c.moveTo(0,s*.5);c.bezierCurveTo(-s*.9,-s*.05,-s*.5,-s*.6,0,-s*.2);c.bezierCurveTo(s*.5,-s*.6,s*.9,-s*.05,0,s*.5);c.closePath();}
+function mkHeart(init){
+  const s=rnd(10,40)*DPR;
+  return{x:rnd(0,W),y:init?rnd(0,HH):HH+s*2,s,vy:-rnd(.25,.9)*DPR*(.5+s/(40*DPR)),vx:0,ph:rnd(0,6.28),sw:rnd(.2,.8),a:rnd(.14,.55),rot:rnd(-.5,.5),col:pal[(Math.random()*pal.length)|0],life:1,burst:false};
+}
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1);W=cv.width=innerWidth*DPR;HH=cv.height=innerHeight*DPR;
+  const n=RM?8:Math.max(16,Math.min(56,Math.round(innerWidth/26)));
+  hs=hs.filter(h=>h.burst);while(hs.length<n)hs.push(mkHeart(true));
+}
+function frame(t){
+  cx.clearRect(0,0,W,HH);
+  for(let i=hs.length-1;i>=0;i--){
+    const h=hs[i];
+    h.x+=Math.sin(t/1000*h.sw+h.ph)*.4*DPR+h.vx;h.y+=h.vy;h.vx*=.96;
+    if(mouse.x>=0){const dx=h.x-mouse.x,dy=h.y-mouse.y,d=Math.hypot(dx,dy);if(d<150*DPR&&d>1){h.vx+=dx/d*.35;h.y+=dy/d*.6;}}
+    if(h.burst){h.vy+=.012*DPR;h.life-=.012;if(h.life<=0){hs.splice(i,1);continue;}}
+    else if(h.y<-h.s*2){hs[i]=mkHeart(false);continue;}
+    const beat=1+.07*Math.sin(t/260+h.ph),[hu,sa,li]=h.col;
+    cx.save();cx.translate(h.x,h.y);cx.rotate(h.rot+Math.sin(t/1500+h.ph)*.15);cx.scale(beat,beat);heartPath(cx,h.s);
+    cx.fillStyle=`hsla(${hu},${sa}%,${li}%,${h.a*h.life})`;cx.shadowColor=`hsla(${hu},${sa}%,${li}%,.8)`;cx.shadowBlur=h.s*.8;cx.fill();cx.restore();
+  }
+  requestAnimationFrame(frame);
+}
+function burst(x,y,n=16){
+  if(RM)return;
+  for(let i=0;i<n;i++){
+    const h=mkHeart(false),a=rnd(0,6.28),sp=rnd(1.5,6)*DPR;
+    Object.assign(h,{x:x*DPR,y:y*DPR,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-2*DPR,s:rnd(10,26)*DPR,a:rnd(.6,1),burst:true,life:1});hs.push(h);
+  }
+}
+addEventListener('resize',resize);resize();requestAnimationFrame(frame);
+addEventListener('pointermove',e=>{mouse.x=e.clientX*DPR;mouse.y=e.clientY*DPR;});
+addEventListener('mouseout',e=>{if(!e.relatedTarget)mouse.x=-1;});
+addEventListener('click',e=>burst(e.clientX,e.clientY,10));
+
+/* =====================================================
+   ESTADO E LINK
+   ===================================================== */
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))));};
+const base=()=>location.href.split('#')[0];
+const shareLink=()=>base()+'#d='+enc(S);
+let toastT;
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),4200);}
+function setHash(h){
+  try{history.replaceState(null,'',h);}
+  catch(_){try{location.hash=h.includes('#')?h.slice(h.indexOf('#')+1):'';}catch(__){}}
+}
+function go(st){setHash('#d='+enc(st));start(st);}
+
+/* =====================================================
+   FORMULÁRIO
+   ===================================================== */
+let keepW=null;
+const F={name:$('fName'),you:$('fYou'),flight:$('fFlight'),from:$('fFrom'),to:$('fTo'),dep:$('fDep'),arr:$('fArr'),msg:$('fMsg'),icao:$('fIcao')};
+function fill(st){
+  const o=AP[st.o],d=AP[st.d];if(!o||!d)return;
+  F.name.value=st.n||'';F.you.value=st.y||'';F.flight.value=st.f||'';F.from.value=apLabel(o);F.to.value=apLabel(d);
+  F.dep.value=utcToLocal(st.dt,o.tz);F.arr.value=utcToLocal(st.at,d.tz);F.msg.value=st.m||'';F.icao.value=st.i||'';keepW=st.w||null;
+}
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();const err=$('err');err.textContent='';
+  const fail=t=>{err.textContent=t;};
+  const name=F.name.value.trim(),flight=F.flight.value.trim().toUpperCase().replace(/\s+/g,'');
+  const o=findAirport(F.from.value),d=findAirport(F.to.value);
+  if(!name)return fail('Escreva o nome do seu amor.');
+  if(!flight)return fail('Informe o número do voo.');
+  if(!o)return fail('Não encontrei o aeroporto de saída. Escolha um da lista que aparece ao digitar.');
+  if(!d)return fail('Não encontrei o aeroporto de chegada. Escolha um da lista que aparece ao digitar.');
+  if(o.code===d.code)return fail('A saída e a chegada precisam ser aeroportos diferentes.');
+  if(!F.dep.value||!F.arr.value)return fail('Preencha a data e a hora da decolagem e do pouso.');
+  const dt=localToUtc(F.dep.value,o.tz),at=localToUtc(F.arr.value,d.tz);
+  if(!(at>dt))return fail('O pouso precisa acontecer depois da decolagem. Confira as datas e as horas.');
+  const icao=F.icao.value.trim().toLowerCase();
+  if(icao&&!/^[0-9a-f]{6}$/.test(icao))return fail('O código ICAO24 tem 6 caracteres, de 0 a 9 e de a até f.');
+  const st={n:name,y:F.you.value.trim(),f:flight,o:o.code,d:d.code,dt,at,m:F.msg.value.trim(),i:icao};
+  if(keepW)st.w=keepW;
+  try{localStorage.setItem('mace-last',JSON.stringify(st));}catch(_){}
+  go(st);burst(innerWidth/2,innerHeight/2,26);
+});
+$('btnDemo').addEventListener('click',()=>{
+  const now=Date.now();
+  go({n:'Maria',y:'',f:'AMOR101',o:'GRU',d:'MAD',dt:now-4.5*36e5,at:now+5.5*36e5,m:'Tô contando cada minuto. Já pode vir correndo pro meu abraço.',i:''});
+});
+
+/* =====================================================
+   TORRE DE CONTROLE
+   ===================================================== */
+let S=null,X=null,map=null,mk={},timer=0,liveTimer=0,live=null,lastPh=null,celebrated=false,follow=false;
+const STATUS=['Check-in aberto','Embarque','Decolou, subindo','Em voo','Descendo para o pouso','Pousou, chegou!'];
+const LABELS=['Check-in','Embarque','Decolagem','Cruzeiro','Descida','Abraço'];
+
+function flap(el,text){
+  el.textContent='';
+  [...text].forEach((ch,i)=>{
+    const s=document.createElement('span');s.className='fl';el.appendChild(s);
+    if(RM){s.textContent=ch;return;}
+    let n=0;const total=6+i*4;
+    const iv=setInterval(()=>{n++;s.textContent=n>=total?ch:String.fromCharCode(65+Math.floor(Math.random()*26));if(n>=total)clearInterval(iv);},60);
+  });
+}
+function pinIcon(code){
+  return L.divIcon({className:'pinwrap',html:`<div class="hp"><svg viewBox="0 0 24 24"><path d="${HEART}"/></svg><b>${code}</b></div>`,iconSize:[44,44],iconAnchor:[22,22]});
+}
+function say(t){
+  const l=$('log'),d=document.createElement('div'),tm=document.createElement('time'),sp=document.createElement('span');
+  tm.textContent=new Date().toLocaleTimeString('pt-BR');sp.textContent=t;d.append(tm,sp);l.appendChild(d);l.scrollTop=l.scrollHeight;
+  while(l.children.length>30)l.firstChild.remove();
+}
+function setU(id,v){
+  const el=$(id),s=String(v).padStart(2,'0');
+  if(el.textContent!==s){el.textContent=s;if(!RM){el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick');}}
+}
+function placeWait(){
+  if(!S||!S.w||!map)return;
+  if(mk.w)map.removeLayer(mk.w);
+  mk.w=L.marker(S.w,{icon:pinIcon('Te espero'),keyboard:false}).addTo(map);
+}
+
+function start(st){
+  stop();S=st;live=null;lastPh=null;celebrated=false;follow=false;
+  $('setup').hidden=true;$('tracker').hidden=false;$('topHint').hidden=true;scrollTo(0,0);
+  const A=AP[S.o],B=AP[S.d],N=160,pts=[];
+  for(let k=0;k<=N;k++){const p=gcPoint(A,B,k/N);pts.push([p.lat,p.lon]);}
+  for(let k=1;k<=N;k++){while(pts[k][1]-pts[k-1][1]>180)pts[k][1]-=360;while(pts[k][1]-pts[k-1][1]<-180)pts[k][1]+=360;}
+  X={A,B,pts,N,total:dist(A,B)};
+
+  map=L.map('map',{zoomControl:false,minZoom:2,zoomSnap:.25}).setView(pts[0],4);
+  L.control.zoom({position:'bottomright'}).addTo(map);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:18,subdomains:'abcd',attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(map);
+  mk.rest=L.polyline([],{color:'#ffd1e6',weight:2.5,opacity:.85,dashArray:'2 9',lineCap:'round'}).addTo(map);
+  mk.done=L.polyline([],{color:'#ff3d9a',weight:4.5,opacity:.95}).addTo(map);
+  mk.o=L.marker(pts[0],{icon:pinIcon(A.code),keyboard:false}).addTo(map);
+  mk.d=L.marker(pts[N],{icon:pinIcon(B.code),keyboard:false}).addTo(map);
+  mk.p=L.marker(pts[0],{icon:L.divIcon({className:'pinwrap',html:`<div class="pl"><i class="ring"></i><i class="ring r2"></i><svg class="psvg" viewBox="0 0 24 24"><path d="${PLANE}"/></svg></div>`,iconSize:[46,46],iconAnchor:[23,23]}),zIndexOffset:1000,keyboard:false}).addTo(map);
+  placeWait();fit();
+  setTimeout(()=>map&&map.invalidateSize(),80);
+
+  $('tTitle').textContent=`${S.n} está chegando`;
+  flap($('oCode'),A.code);flap($('dCode'),B.code);
+  $('oCity').textContent=A.city;$('dCity').textContent=B.city;
+  $('oTime').textContent='Decola '+fmtDT(S.dt,A.tz);$('dTime').textContent='Pousa '+fmtDT(S.at,B.tz);
+  $('sDur').textContent=human(S.at-S.dt);
+  $('tl').innerHTML=LABELS.map(l=>`<li>${l}</li>`).join('');
+  $('log').innerHTML='';
+  const lm=$('lMsg');if(S.m){lm.textContent='“'+S.m+'”';lm.hidden=false;}else lm.hidden=true;
+  $('btnFollow').setAttribute('aria-pressed','false');
+  document.title=`${S.n} está chegando | Voo ${S.f}`;
+  say(`TORRE: plano de voo ${S.f} recebido. ${B.city} espera por você.`);
+  render();timer=setInterval(render,1000);
+  pollLive();liveTimer=setInterval(pollLive,120000);
+}
+function stop(){
+  clearInterval(timer);clearInterval(liveTimer);
+  if(map){map.remove();map=null;}mk={};
+}
+function fit(){if(map&&X){const b=L.latLngBounds(X.pts);if(S.w)b.extend(S.w);map.fitBounds(b,{padding:[80,80]});}}
+
+function render(){
+  if(!S||!X||!map)return;
+  const now=Date.now(),{A,B,pts,N}=X,dep=S.dt,arr=S.at,m=6e4;
+  const p=Math.min(1,Math.max(0,(now-dep)/(arr-dep)));
+  const f=p*N,i=Math.min(N-1,Math.floor(f)),t=f-i,a=pts[i],b=pts[i+1];
+  let pos=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  let head=bearing({lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]});
+
+  let ph;
+  if(now>=arr)ph=5;
+  else if(now>=dep)ph=p<.06?2:p<.9?3:4;
+  else if(now>=dep-45*m)ph=1;
+  else if(now>=dep-180*m)ph=0;
+  else ph=-1;
+
+  const cruise=X.total<600?7000:X.total<1500?9500:11000;
+  const k=(p<=0||p>=1)?0:Math.min(1,p/.1,(1-p)/.1);
+  let alt=cruise*smooth(k),spd=k?250+630*smooth(k):0,done=X.total*p,left=X.total*(1-p),est=true;
+
+  if(live&&Date.now()-live.t<5*m&&!live.ground&&ph>=2&&ph<=4){
+    let ln=live.lon;while(ln-pts[0][1]>180)ln-=360;while(ln-pts[0][1]<-180)ln+=360;
+    pos=[live.lat,ln];head=live.hd;alt=live.alt;spd=live.v;
+    left=dist({lat:live.lat,lon:live.lon},B);done=Math.max(0,X.total-left);est=false;
+  }
+  mk.p.setLatLng(pos);
+  const sv=mk.p.getElement()&&mk.p.getElement().querySelector('.psvg');if(sv)sv.style.transform=`rotate(${head}deg)`;
+  mk.done.setLatLngs(pts.slice(0,i+1).concat([pos]));
+  mk.rest.setLatLngs([pos].concat(pts.slice(i+1)));
+  if(follow)map.setView(pos,Math.max(map.getZoom(),5),{animate:true,duration:.9});
+
+  const ms=Math.max(0,arr-now);
+  setU('cD',Math.floor(ms/864e5));setU('cH',Math.floor(ms%864e5/36e5));setU('cM',Math.floor(ms%36e5/6e4));setU('cS',Math.floor(ms%6e4/1e3));
+  $('stText').textContent=ph<0?'Voo agendado':STATUS[ph];
+  const src=$('srcTag');
+  if(!est){src.textContent='Posição real do avião (ADS-B)';src.className='src live';}
+  else{src.textContent='Posição estimada pela rota e pelos horários';src.className='src';}
+
+  let sub;
+  if(ph<=1)sub=`Decola em ${human(dep-now)}, às ${fmtT(dep,A.tz)} (hora de ${A.city}).`;
+  else if(ph<5)sub=`No ar há ${human(now-dep)}. Pouso previsto às ${fmtT(arr,B.tz)} (hora de ${B.city}).`;
+  else sub=`Pousou às ${fmtT(arr,B.tz)} em ${B.city}. Corre para o desembarque!`;
+  $('cSub').textContent=sub;
+  $('barF').style.width=(p*100).toFixed(2)+'%';
+
+  const cards=['N','NE','L','SE','S','SO','O','NO'];
+  const pre=est?'~':'';
+  $('sDone').textContent=pre+km(done);$('sLeft').textContent=pre+km(left);
+  $('sAlt').textContent=alt>0?`${pre}${Math.round(alt).toLocaleString('pt-BR')} m`:'No solo';
+  $('sSpd').textContent=spd>0?`${pre}${Math.round(spd)} km/h`:'Parado';
+  $('sHd').textContent=ph>=2&&ph<=4?`${Math.round(head)}° ${cards[Math.round(head/45)%8]}`:'-';
+
+  [...$('tl').children].forEach((li,ix)=>{li.className=ix<ph||ph===5?'done':ix===ph?'done cur':'';});
+
+  if(ph!==lastPh){
+    lastPh=ph;
+    const msgs=[
+      `SOLO: check-in do voo ${S.f} aberto. Coração acelerado, mala pronta.`,
+      `PORTÃO: embarque iniciado. Saudade despachada como bagagem de mão.`,
+      `TORRE: ${S.f}, vento de cauda de carinho, autorizado a decolar.`,
+      `CONTROLE: nível de cruzeiro. Céu limpo, nuvens de algodão-doce.`,
+      `APROXIMAÇÃO: iniciando descida para ${B.city}. Frio na barriga confirmado.`,
+      `TORRE: ${S.f} pousou! Pista liberada para o abraço.`
+    ];
+    if(ph>=0)say(msgs[ph]);
+    if(ph===5&&!celebrated){celebrated=true;for(let z=0;z<4;z++)setTimeout(()=>burst(rnd(innerWidth*.2,innerWidth*.8),rnd(innerHeight*.2,innerHeight*.6),22),z*450);}
+  }
+}
+
+/* posição real (OpenSky Network, opcional) */
+async function pollLive(){
+  if(!S||!S.i||document.hidden)return;
+  const now=Date.now();if(now<S.dt-36e5||now>S.at+36e5)return;
+  try{
+    const r=await fetch('https://opensky-network.org/api/states/all?icao24='+encodeURIComponent(S.i));
+    if(!r.ok)throw 0;
+    const j=await r.json(),s=j&&j.states&&j.states[0];
+    if(s&&s[5]!=null&&s[6]!=null)live={lon:s[5],lat:s[6],alt:s[13]??s[7]??0,v:(s[9]||0)*3.6,hd:s[10]||0,ground:!!s[8],t:Date.now()};
+  }catch(_){}
+}
+
+/* =====================================================
+   COMPARTILHAR
+   ===================================================== */
+function shareText(){
+  const o=AP[S.o],d=AP[S.d];
+  let t=`💗 Meu amor está chegando!\n✈️ Voo ${S.f}: ${o.city} para ${d.city}.\nAcompanhe em tempo real: ${shareLink()}`;
+  if(S.w)t+=`\n📍 Onde te espero: https://maps.google.com/?q=${S.w[0]},${S.w[1]}`;
+  return t;
+}
+async function copy(txt){
+  try{await navigator.clipboard.writeText(txt);return true;}catch(_){
+    const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();
+    let ok=false;try{ok=document.execCommand('copy');}catch(__){}ta.remove();return ok;
+  }
+}
+$('btnCopy').addEventListener('click',async()=>{toast(await copy(shareLink())?'Link copiado. É só colar e mandar para o seu amor.':'Não consegui copiar. Copie o endereço na barra do navegador.');});
+$('btnWa').addEventListener('click',()=>{window.open('https://wa.me/?text='+encodeURIComponent(shareText()),'_blank','noopener');});
+$('btnShare').addEventListener('click',async()=>{
+  if(navigator.share){try{await navigator.share({title:'Meu amor está chegando',text:shareText().split('\nAcompanhe')[0],url:shareLink()});}catch(_){}}
+  else toast(await copy(shareLink())?'Seu navegador não tem o menu de compartilhar. O link foi copiado.':'Copie o endereço na barra do navegador.');
+});
+$('btnFr').addEventListener('click',()=>{window.open('https://www.flightradar24.com/data/flights/'+encodeURIComponent(S.f.toLowerCase()),'_blank','noopener');});
+$('btnNew').addEventListener('click',()=>{setHash(base());route();});
+$('brand').addEventListener('click',e=>{e.preventDefault();setHash(base());route();});
+$('btnFit').addEventListener('click',()=>{follow=false;$('btnFollow').setAttribute('aria-pressed','false');fit();});
+$('btnFollow').addEventListener('click',()=>{follow=!follow;$('btnFollow').setAttribute('aria-pressed',String(follow));if(follow)render();});
+$('btnLoc').addEventListener('click',()=>{
+  if(!navigator.geolocation)return toast('Este navegador não permite compartilhar localização.');
+  navigator.geolocation.getCurrentPosition(p=>{
+    S.w=[+p.coords.latitude.toFixed(5),+p.coords.longitude.toFixed(5)];setHash('#d='+enc(S));
+    placeWait();fit();toast('Pronto! O coração no mapa marca onde você está. O link, o WhatsApp e o PDF já levam esse ponto.');
+  },()=>toast('Não consegui acessar a localização. Permita o acesso no navegador e tente de novo.'),{enableHighAccuracy:true,timeout:15000});
+});
+
+/* =====================================================
+   PDF: CARTÃO DE EMBARQUE DO AMOR
+   ===================================================== */
+function buildPdf(){
+  const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  const o=AP[S.o],d=AP[S.d],Wd=297,Hd=210;
+  const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+  const c1=[20,5,31],c2=[74,16,112],pk=[255,61,154],vi=[124,58,237];
+  const heart=(x,y,s,col)=>{const r=s/4;doc.setFillColor(...col);doc.circle(x-r,y,r,'F');doc.circle(x+r,y,r,'F');doc.triangle(x-1.93*r,y+.35*r,x+1.93*r,y+.35*r,x,y+3.1*r,'F');};
+  for(let y=0;y<Hd;y+=1){doc.setFillColor(...mix(c1,c2,y/Hd));doc.rect(0,y,Wd,1.3,'F');}
+  [[22,22,10],[262,26,14],[40,190,12],[255,186,9],[148,14,7],[12,110,8]].forEach(([x,y,s])=>heart(x,y,s,mix(pk,vi,x/Wd)));
+
+  const x0=20,y0=34,w=257,h=140,r=9,sx=190;
+  for(let x=0;x<w;x+=.5){
+    const dx=Math.min(x,w-x),ins=dx<r?r-Math.sqrt(r*r-(r-dx)*(r-dx)):0;
+    doc.setFillColor(...mix(pk,vi,x/w));doc.rect(x0+x,y0+ins,.7,h-2*ins,'F');
+  }
+  doc.setFillColor(...mix(c1,c2,y0/Hd));doc.circle(x0+sx,y0,5,'F');
+  doc.setFillColor(...mix(c1,c2,(y0+h)/Hd));doc.circle(x0+sx,y0+h,5,'F');
+  doc.setDrawColor(255,255,255);doc.setLineWidth(.4);doc.setLineDashPattern([2,2],0);doc.line(x0+sx,y0+8,x0+sx,y0+h-8);doc.setLineDashPattern([],0);
+
+  const L0=x0+12,txt=(s,x,y,size,style,opt,col)=>{doc.setFont('helvetica',style||'normal');doc.setFontSize(size);doc.setTextColor(...(col||[255,255,255]));doc.text(s,x,y,opt);};
+  const soft=[255,222,238];
+  txt('CARTÃO DE EMBARQUE',L0,y0+14,9,'bold');
+  txt('Meu amor está chegando',x0+sx-12,y0+14,10,'italic',{align:'right'});
+  txt('PASSAGEIRO(A)',L0,y0+29,7,'bold',{},soft);
+  const nm=S.n.toUpperCase();txt(nm,L0,y0+41,nm.length>22?17:25,'bold');
+
+  txt(o.code,L0,y0+72,46,'bold');txt(d.code,x0+sx-12,y0+72,46,'bold',{align:'right'});
+  txt(o.city,L0,y0+80,10,'normal',{},soft);txt(d.city,x0+sx-12,y0+80,10,'normal',{align:'right'},soft);
+  const ax=x0+68,bx=x0+sx-68,ay=y0+64,P=Math.min(1,Math.max(0,(Date.now()-S.dt)/(S.at-S.dt)));
+  const arcPt=t=>[ax+(bx-ax)*t,ay-15*Math.sin(Math.PI*t)];
+  doc.setDrawColor(255,255,255);doc.setLineWidth(.5);doc.setLineDashPattern([1,1.6],0);
+  for(let q=0;q<30;q++){const a=arcPt(q/30),b=arcPt((q+1)/30);doc.line(a[0],a[1],b[0],b[1]);}
+  doc.setLineDashPattern([],0);
+  const pp=arcPt(P);heart(pp[0],pp[1]-2.5,7,[255,255,255]);
+
+  const col=[[L0,'VOO',S.f,''],[L0+38,'SAÍDA',fmtDT(S.dt,o.tz),'hora local de '+o.city],[L0+100,'CHEGADA',fmtDT(S.at,d.tz),'hora local de '+d.city]];
+  col.forEach(([x,l,v,s])=>{txt(l,x,y0+96,7,'bold',{},soft);txt(v,x,y0+103,11,'bold');if(s)txt(s,x,y0+108,7.5,'normal',{},soft);});
+  const col2=[[L0,'PORTÃO','Meu coração'],[L0+38,'ASSENTO','Colado em mim'],[L0+100,'DISTÂNCIA',km(X.total)],[L0+138,'DURAÇÃO',human(S.at-S.dt)]];
+  col2.forEach(([x,l,v])=>{txt(l,x,y0+122,7,'bold',{},soft);txt(v,x,y0+129,11,'bold');});
+
+  const cxs=x0+sx+33.5;
+  heart(cxs,y0+22,16,[255,255,255]);
+  txt('Acompanhe ao vivo',cxs,y0+48,10,'bold',{align:'center'});
+  txt('o voo do seu amor',cxs,y0+54,8,'normal',{align:'center'},soft);
+  let seed=0;for(const ch of S.f+S.n)seed=(seed*31+ch.charCodeAt(0))%9973;
+  doc.setFillColor(255,255,255);let bxp=cxs-22;
+  while(bxp<cxs+22){seed=(seed*73+11)%9973;const bw=.4+(seed%3)*.45;doc.rect(bxp,y0+66,bw,26,'F');bxp+=bw+.5+(seed%2)*.5;}
+  txt(S.f,cxs,y0+99,11,'bold',{align:'center'});
+  txt(o.code+' - '+d.code,cxs,y0+105,9,'normal',{align:'center'},soft);
+  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(255,255,255);
+  doc.textWithLink('Abrir o rastreador',cxs,y0+122,{align:'center',url:shareLink()});
+  if(S.w){doc.setFont('helvetica','normal');doc.setFontSize(8);doc.textWithLink('Onde te espero (mapa)',cxs,y0+129,{align:'center',url:`https://maps.google.com/?q=${S.w[0]},${S.w[1]}`});}
+
+  if(S.m){doc.setTextColor(255,226,240);doc.setFont('helvetica','italic');doc.setFontSize(13);
+    doc.text(doc.splitTextToSize('"'+S.m+'"',230),Wd/2,y0+h+16,{align:'center'});}
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(210,180,230);
+  doc.text('Gerado em '+new Date().toLocaleDateString('pt-BR')+'. Os horários são os de cada aeroporto.',Wd/2,Hd-10,{align:'center'});
+  return doc;
+}
+$('btnPdf').addEventListener('click',()=>{
+  try{buildPdf().save(`cartao-de-embarque-${S.f}.pdf`);toast('Cartão de embarque baixado. Agora é só mandar no WhatsApp.');burst(innerWidth/2,innerHeight/2,18);}
+  catch(e){toast('Não consegui gerar o PDF agora. Verifique a conexão e tente de novo.');}
+});
+try{const tf=new File([''],'a.pdf',{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[tf]}))$('btnPdfShare').hidden=false;}catch(_){}
+$('btnPdfShare').addEventListener('click',async()=>{
+  try{const blob=buildPdf().output('blob'),file=new File([blob],`cartao-de-embarque-${S.f}.pdf`,{type:'application/pdf'});
+    await navigator.share({files:[file],title:'Meu amor está chegando',text:'💗 Meu amor está chegando!'});}
+  catch(e){if(e&&e.name!=='AbortError')toast('Não consegui enviar o PDF. Use o botão de baixar.');}
+});
+
+/* =====================================================
+   ROTAS
+   ===================================================== */
+function route(){
+  const m=location.hash.match(/^#d=(.+)$/);
+  if(m){
+    try{const st=dec(m[1]);if(AP[st.o]&&AP[st.d]&&st.at>st.dt&&typeof st.f==='string'){start(st);return;}}catch(_){}
+  }
+  stop();document.title='Meu amor está chegando';
+  $('tracker').hidden=true;$('setup').hidden=false;$('topHint').hidden=false;
+  if(S)fill(S);
+  else{try{const last=JSON.parse(localStorage.getItem('mace-last')||'null');if(last)fill(last);}catch(_){}}
+  S=null;
+}
+addEventListener('hashchange',()=>{if(S&&location.hash==='#d='+enc(S))return;route();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S){render();pollLive();}});
+route();
+})();
+</script>
+</body>
+</html>
